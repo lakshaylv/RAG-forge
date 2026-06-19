@@ -62,3 +62,4 @@ The project uses a mixed corpus consisting of publicly available technical docum
 - Qdrant
 - FastAPI
 - OpenRouter
+- HTMX (planned for frontend interactivity)
