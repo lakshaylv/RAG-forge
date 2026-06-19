@@ -182,18 +182,18 @@ Refer to [Qdrant Cloud free tier](https://qdrant.tech/). Set `QDRANT_MODE=cloud`
 
 Documents include multi-version files (v1, v2, v2-final) and cross-references between categories, simulating a realistic enterprise knowledge base.
 
-## Evaluation Questions
+## Evaluation Framework
 
-`tmp/eval_questions.csv` contains 22 evaluation questions across 6 categories:
+The repository includes an evaluation dataset of 22 questions designed to assess retrieval and answer quality across multiple scenarios:
 
-| Category | Questions | Description |
-|----------|-----------|-------------|
-| Cross-Document Synthesis | Q01–Q05 | Trace topics across incidents, SOPs, runbooks |
-| Version Tracking & Evolution | Q06–Q09 | Track how processes changed across doc versions |
-| Incident Deep-Dive | Q10–Q13 | Investigate root causes, timelines, patterns |
-| Procedural Knowledge | Q14–Q17 | Extract checklists, pre-deployment steps |
-| Architecture Understanding | Q18–Q20 | Explain system design decisions |
-| Cross-Format Retrieval | Q21–Q22 | Answers across different file formats |
+- Cross-document synthesis
+- Version tracking and document evolution
+- Incident deep-dives and root cause analysis
+- Procedural knowledge extraction
+- Architecture understanding
+- Cross-format retrieval
+
+Evaluation questions are available in `tmp/eval_questions.csv`.
 
 ## Project Structure
 
