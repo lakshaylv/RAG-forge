@@ -1,6 +1,6 @@
 # RAGForge
 
-Production-scale Retrieval Augmented Generation (RAG) platform built on PySpark — not pandas — for querying unstructured organizational knowledge. Designed for a fictional company **NexusCore Technologies** (product: PulseWatch, tools: Mercury, Aegis, Forge, Helios).
+Production-style Retrieval Augmented Generation (RAG) platform built on PySpark — not pandas — for querying unstructured organizational knowledge.
 
 Ingests multi-format documents (PDF, DOCX, MD, TXT), builds a vector-searchable knowledge base, and provides source-grounded answers via LLM. The entire ETL pipeline runs on PySpark, making it suitable for datasets that don't fit in memory.
 
@@ -24,29 +24,20 @@ Open http://localhost:8000 in your browser and ask a question.
 
 ## Architecture
 
-```
-Documents (PDF, DOCX, MD, TXT)
-  │
-  ▼  src/ingest_documents.py (PySpark)
-data/processed/documents.parquet       175 rows
-  │
-  ▼  src/chunk_documents.py
-data/processed/chunks.parquet          342 chunks (250-word windows, 50 overlap)
-  │
-  ▼  src/generate_embeddings.py (all-MiniLM-L6-v2, 384-dim)
-data/curated/embeddings.parquet        342 embeddings
-  │
-  ▼  src/qdrant_factory.py
-Qdrant Vector Database                 Collection: rag_forge
-  │
-  ▼  src/retrieve_chunks.py (semantic search, top-5)
-  │
-  ▼  src/answer_question.py (OpenRouter → deepseek/deepseek-v4-flash)
-  │
-FastAPI API (api/main.py)
-  ├── GET  /          → Jinja2 + HTMX chat UI
-  ├── POST /ask       → HTML fragment (HTMX swap)
-  └── POST /api/ask   → JSON (curl / external consumers)
+```mermaid
+graph LR
+    A["Documents<br/>(PDF, DOCX, MD, TXT)"] --> B["PySpark Ingestion<br/>src/ingest_documents.py"]
+    B --> C["documents.parquet<br/>175 rows"]
+    C --> D["Chunking<br/>src/chunk_documents.py"]
+    D --> E["chunks.parquet<br/>342 chunks"]
+    E --> F["Embeddings<br/>src/generate_embeddings.py"]
+    F --> G["Qdrant Vector DB<br/>Collection: rag_forge"]
+    G --> H["Semantic Search<br/>src/retrieve_chunks.py"]
+    H --> I["LLM Answering<br/>src/answer_question.py"]
+    I --> J["FastAPI API<br/>api/main.py"]
+    J --> K["GET  / → Chat UI"]
+    J --> L["POST /ask → HTML"]
+    J --> M["POST /api/ask → JSON"]
 ```
 
 ## Chat UI — Screenshots
@@ -174,7 +165,7 @@ Refer to [Qdrant Cloud free tier](https://qdrant.tech/). Set `QDRANT_MODE=cloud`
 
 ## Knowledge Corpus
 
-175 synthetic enterprise documents for NexusCore Technologies, covering 10 categories:
+175 synthetic enterprise documents for **NexusCore Technologies** (product: PulseWatch, internal platforms: Mercury, Aegis, Forge, Helios), covering 10 categories:
 
 | Category | Count |
 |----------|-------|
