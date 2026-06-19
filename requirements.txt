@@ -3,9 +3,13 @@ pyspark
 duckdb
 sentence-transformers
 qdrant-client
+openai
+
+# API
 fastapi
 uvicorn
-httpx
+jinja2
+python-multipart
 
 # Document parsing
 pypdf
@@ -15,3 +19,4 @@ markdown
 # Utilities
 python-dotenv
 pydantic
+httpx

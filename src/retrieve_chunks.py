@@ -1,9 +1,16 @@
-import logging
+import sys
 from pathlib import Path
-from uuid import UUID
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+import logging
 
 from sentence_transformers import SentenceTransformer
 from qdrant_client import QdrantClient
+
+from src.qdrant_factory import get_client, COLLECTION_NAME
 
 logging.basicConfig(
     level=logging.INFO,
@@ -11,61 +18,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-EMBEDDINGS_PATH = (
-    Path(__file__).resolve().parents[1] / "data" / "curated" / "embeddings.parquet"
-)
-
-COLLECTION_NAME = "rag_forge"
 MODEL_NAME = "all-MiniLM-L6-v2"
 TOP_K = 5
-
-
-def _build_client() -> QdrantClient:
-    from pyspark.sql import SparkSession
-    from pyspark.sql.types import ArrayType, FloatType
-
-    spark = SparkSession.builder \
-        .appName("RAGForge-Retrieve-Temp") \
-        .master("local[*]") \
-        .getOrCreate()
-
-    if not EMBEDDINGS_PATH.exists():
-        raise FileNotFoundError(f"Embeddings not found at {EMBEDDINGS_PATH}")
-
-    df = spark.read.parquet(str(EMBEDDINGS_PATH))
-    client = QdrantClient(":memory:")
-
-    from qdrant_client.http.models import Distance, VectorParams, PointStruct
-
-    client.create_collection(
-        collection_name=COLLECTION_NAME,
-        vectors_config=VectorParams(size=384, distance=Distance.COSINE),
-    )
-
-    rows = df.collect()
-    points = []
-    for r in rows:
-        chunk_id_str = r["chunk_id"]
-        try:
-            point_id = UUID(chunk_id_str)
-        except ValueError:
-            point_id = chunk_id_str
-        points.append(PointStruct(
-            id=point_id,
-            vector=r["embedding"],
-            payload={
-                "document_id": r["document_id"],
-                "category": r["category"],
-                "file_type": r["file_type"],
-                "chunk_index": r["chunk_index"],
-                "source_file_name": r["source_file_name"],
-                "chunk_text": r["chunk_text"],
-            },
-        ))
-
-    client.upsert(collection_name=COLLECTION_NAME, points=points)
-    spark.stop()
-    return client
 
 
 def retrieve(
@@ -73,11 +27,8 @@ def retrieve(
     client: QdrantClient | None = None,
     top_k: int = TOP_K,
 ) -> list[dict]:
-    close_client = False
     if client is None:
-        logger.info("Building in-memory Qdrant from embeddings.parquet …")
-        client = _build_client()
-        close_client = True
+        client = get_client()
 
     logger.info("Loading model: %s", MODEL_NAME)
     model = SentenceTransformer(MODEL_NAME)
@@ -105,15 +56,10 @@ def retrieve(
             "chunk_text": scored.payload.get("chunk_text", ""),
         })
 
-    if close_client:
-        client.close()
-
     return output
 
 
 def main() -> None:
-    import sys
-
     if len(sys.argv) < 2:
         question = input("Enter your question: ")
     else:
