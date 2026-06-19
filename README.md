@@ -1,8 +1,8 @@
 # RAGForge
 
-Production-style Retrieval Augmented Generation (RAG) platform for querying unstructured organizational knowledge. Built for a fictional company **NexusCore Technologies** (product: PulseWatch, tools: Mercury, Aegis, Forge, Helios).
+Production-scale Retrieval Augmented Generation (RAG) platform built on PySpark — not pandas — for querying unstructured organizational knowledge. Designed for a fictional company **NexusCore Technologies** (product: PulseWatch, tools: Mercury, Aegis, Forge, Helios).
 
-Ingests multi-format documents (PDF, DOCX, MD, TXT), builds a vector-searchable knowledge base, and provides source-grounded answers via LLM.
+Ingests multi-format documents (PDF, DOCX, MD, TXT), builds a vector-searchable knowledge base, and provides source-grounded answers via LLM. The entire ETL pipeline runs on PySpark, making it suitable for datasets that don't fit in memory.
 
 ## Quick Start
 
@@ -49,6 +49,32 @@ FastAPI API (api/main.py)
   └── POST /api/ask   → JSON (curl / external consumers)
 ```
 
+## Chat UI — Screenshots
+
+### Cross-Document Root Cause Analysis
+
+Traces the relationship between a PulseWatch alert processor memory leak and a Mercury data pipeline backlog — two seemingly unrelated incidents — and identifies their shared root cause pattern across architecture notes and troubleshooting guides.
+
+![PulseWatch & Mercury](assets/ragforge-chat-pulsewatch-mercury.png)
+
+### Post-Incident Process Retrieval
+
+Walks through the complete SEV1 post-mortem workflow: what process must be followed, which checklist governs each step, and how SOPs and checklists cross-reference each other to ensure nothing is missed.
+
+![SEV1 Post-Mortem](assets/ragforge-chat-sev1-postmortem.png)
+
+### Cross-Category Onboarding Synthesis
+
+A new SRE engineer needs to consume onboarding guides, architecture notes, SOPs, and troubleshooting guides in the right order. The system synthesises a recommended learning path across four document categories.
+
+![SRE Onboarding Path](assets/ragforge-chat-onboarding.png)
+
+### Multi-Turn Progressive Reasoning
+
+Three-turn conversation: identifies the root cause of a Kafka broker failure, then discovers related Kafka incidents, and finally identifies the common pattern across all of them — with each turn refining context from the previous.
+
+![Multi-Turn Kafka](assets/ragforge-chat-multi-turn.png)
+
 ## Pipeline
 
 | Step | Script | Input | Output |
@@ -62,65 +88,6 @@ FastAPI API (api/main.py)
 | Answering | `src/answer_question.py` | Chunks + OpenRouter | Grounded answer |
 
 Each step can be run independently. The API orchestrates the full pipeline automatically on startup.
-
-## Qdrant Modes
-
-### In-Memory (default)
-
-```bash
-rag_env/bin/uvicorn api.main:app
-```
-
-| Aspect | Performance |
-|--------|-------------|
-| Startup (first time) | ~35s (Spark + build index) |
-| Startup (subsequent) | ~22s (model cached) |
-| Per query | ~6-7s (rebuilds Qdrant per request) |
-
-**Best for:** Quick evaluation, zero dependency setup.
-
-### Docker
-
-```bash
-docker compose up -d
-QDRANT_MODE=docker rag_env/bin/uvicorn api.main:app
-```
-
-| Aspect | Performance |
-|--------|-------------|
-| Startup | ~9s |
-| Per query | ~1s server-side |
-| Index | Persists across restarts |
-
-**Best for:** Development, faster iteration.
-
-### Cloud
-
-Refer to [Qdrant Cloud free tier](https://qdrant.tech/). Set `QDRANT_MODE=cloud`, `QDRANT_CLOUD_URL`, and `QDRANT_CLOUD_API_KEY` in `.env`.
-
-## Chat UI — Screenshots
-
-![PulseWatch & Mercury](assets/ragforge-chat-pulsewatch-mercury.png)
-**What is the relationship between PulseWatch alert processor memory leaks and the Mercury data pipeline backlog incidents? Do they share a common root cause pattern?**
-> Cross-document synthesis across incidents, architecture notes, and troubleshooting guides.
-
----
-
-![SEV1 Post-Mortem](assets/ragforge-chat-sev1-postmortem.png)
-**After a SEV1 incident, what post-mortem process must be followed, and which checklist ensures all steps are completed?**
-> SOP + checklist cross-reference retrieval.
-
----
-
-![SRE Onboarding Path](assets/ragforge-chat-onboarding.png)
-**A new SRE engineer joins the team. In what order should they consume the onboarding guides, architecture notes, SOPs, and troubleshooting guides to build effective knowledge?**
-> Synthesis across onboarding docs, architecture, SOPs, and runbooks.
-
----
-
-![Multi-Turn Kafka](assets/ragforge-chat-multi-turn.png)
-**Turn 1:** What caused the Kafka broker failure incident? **Turn 2:** Were there other Kafka incidents? **Turn 3:** Do the Kafka incidents share common patterns?
-> Multi-turn conversation with progressive context refinement.
 
 ## API Reference
 
@@ -169,6 +136,41 @@ curl -X POST http://localhost:8000/api/ask \
   "model": "deepseek/deepseek-v4-flash"
 }
 ```
+
+## Qdrant Modes
+
+### In-Memory (default)
+
+```bash
+rag_env/bin/uvicorn api.main:app
+```
+
+| Aspect | Performance |
+|--------|-------------|
+| Startup (first time) | ~35s (Spark + build index) |
+| Startup (subsequent) | ~22s (model cached) |
+| Per query | ~6-7s (rebuilds Qdrant per request) |
+
+**Best for:** Quick evaluation, zero dependency setup.
+
+### Docker
+
+```bash
+docker compose up -d
+QDRANT_MODE=docker rag_env/bin/uvicorn api.main:app
+```
+
+| Aspect | Performance |
+|--------|-------------|
+| Startup | ~9s |
+| Per query | ~1s server-side |
+| Index | Persists across restarts |
+
+**Best for:** Development, faster iteration.
+
+### Cloud
+
+Refer to [Qdrant Cloud free tier](https://qdrant.tech/). Set `QDRANT_MODE=cloud`, `QDRANT_CLOUD_URL`, and `QDRANT_CLOUD_API_KEY` in `.env`.
 
 ## Knowledge Corpus
 
