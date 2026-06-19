@@ -32,6 +32,10 @@ def on_startup():
     get_client()
     logger.info("Qdrant ready.")
 
+    from src.retrieve_chunks import get_embedding_model
+    get_embedding_model()
+    logger.info("Embedding model ready.")
+
 
 def _msg_html(role: str, content: str, sources: list[dict] | None = None, model: str | None = None) -> str:
     body = html.escape(content)

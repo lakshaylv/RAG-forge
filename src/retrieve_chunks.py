@@ -21,6 +21,16 @@ logger = logging.getLogger(__name__)
 MODEL_NAME = "all-MiniLM-L6-v2"
 TOP_K = 5
 
+_EMBEDDING_MODEL: SentenceTransformer | None = None
+
+
+def get_embedding_model() -> SentenceTransformer:
+    global _EMBEDDING_MODEL
+    if _EMBEDDING_MODEL is None:
+        logger.info("Loading embedding model: %s", MODEL_NAME)
+        _EMBEDDING_MODEL = SentenceTransformer(MODEL_NAME)
+    return _EMBEDDING_MODEL
+
 
 def retrieve(
     question: str,
@@ -30,8 +40,7 @@ def retrieve(
     if client is None:
         client = get_client()
 
-    logger.info("Loading model: %s", MODEL_NAME)
-    model = SentenceTransformer(MODEL_NAME)
+    model = get_embedding_model()
     embedding = model.encode(question, normalize_embeddings=True).tolist()
 
     logger.info("Searching top-%d in collection '%s' …", top_k, COLLECTION_NAME)
