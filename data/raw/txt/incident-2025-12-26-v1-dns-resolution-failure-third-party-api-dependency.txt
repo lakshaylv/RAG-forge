@@ -1,0 +1,45 @@
+Incident Report: DNS Resolution Failure Third-Party API Dependency
+
+Severity: SEV1  
+Date: 2025-12-26  
+Reported by: SRE On-Call  
+Duration: 88 minutes  
+
+Summary
+
+On 2025-12-26, NexusCore Technologies experienced a production incident involving dns resolution failure third-party api dependency. The incident was detected by PulseWatch automated alerting and escalated to the SRE on-call rotation.
+
+Impact
+
+Partial data loss in the Mercury pipeline affecting approximately 2 hours of events.
+
+Timeline
+
+------------|-------|
+ +5 min | On-call engineer acknowledged the alert. |
+ +25 min | Root cause identified as aws route53 health check failed due to incorrect resolver configuration. |
+ +65 min | Service restored to normal operation. |
+
+Root Cause Analysis
+
+AWS Route53 health check failed due to incorrect resolver configuration.
+
+Resolution
+
+The following actions were taken to resolve the incident:
+1. Affected services were restarted in the correct order.
+2. Configuration was updated to prevent recurrence.
+3. Monitoring thresholds were adjusted in PulseWatch.
+4. The engineering team was notified for follow-up investigation.
+
+Action Items
+  - [ ] Add monitoring alert for the identified failure mode.
+  - [ ] Update the relevant SOP with the lessons learned.
+  - [ ] Schedule a post-mortem meeting within 5 business days.
+  - [ ] Review and update the runbook for this scenario.
+
+Related Documents
+  - Performing User Access Audits in Aegis
+  - Conducting Post-Mortem Reviews
+  - API Rate Limit Exceeded Unexpectedly
+  - Helios Dashboard Query Timeout Errors

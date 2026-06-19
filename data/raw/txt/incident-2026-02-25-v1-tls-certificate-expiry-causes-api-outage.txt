@@ -1,0 +1,45 @@
+Incident Report: TLS Certificate Expiry Causes API Outage
+
+Severity: SEV1  
+Date: 2026-02-25  
+Reported by: SRE On-Call  
+Duration: 21 minutes  
+
+Summary
+
+On 2026-02-25, NexusCore Technologies experienced a production incident involving tls certificate expiry causes api outage. The incident was detected by PulseWatch automated alerting and escalated to the SRE on-call rotation.
+
+Impact
+
+Complete production outage for 23 minutes during peak traffic hours.
+
+Timeline
+
+------------|-------|
+ +5 min | On-call engineer acknowledged the alert. |
+ +25 min | Root cause identified as automated certificate renewal failed due to expired service principal credentials. |
+ +65 min | Service restored to normal operation. |
+
+Root Cause Analysis
+
+Automated certificate renewal failed due to expired service principal credentials.
+
+Resolution
+
+The following actions were taken to resolve the incident:
+1. Affected services were restarted in the correct order.
+2. Configuration was updated to prevent recurrence.
+3. Monitoring thresholds were adjusted in PulseWatch.
+4. The engineering team was notified for follow-up investigation.
+
+Action Items
+  - [ ] Add monitoring alert for the identified failure mode.
+  - [ ] Update the relevant SOP with the lessons learned.
+  - [ ] Schedule a post-mortem meeting within 5 business days.
+  - [ ] Review and update the runbook for this scenario.
+
+Related Documents
+  - Deploying Configuration Changes
+  - Handling Security Incident Response
+  - Mercury Connector Failing with SSL Error
+  - API Rate Limit Exceeded Unexpectedly

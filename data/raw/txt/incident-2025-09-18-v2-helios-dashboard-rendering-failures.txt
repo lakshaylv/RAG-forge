@@ -1,0 +1,45 @@
+Incident Report: Helios Dashboard Rendering Failures
+
+Severity: SEV2  
+Date: 2025-09-18  
+Reported by: SRE On-Call  
+Duration: 33 minutes  
+
+Summary
+
+On 2025-09-18, NexusCore Technologies experienced a production incident involving helios dashboard rendering failures. The incident was detected by PulseWatch automated alerting and escalated to the SRE on-call rotation.
+
+Impact
+
+Inability to deploy changes for 4 hours until the pipeline was restored.
+
+Timeline
+
+------------|-------|
+ +5 min | On-call engineer acknowledged the alert. |
+ +25 min | Root cause identified as helios dashboard service encountered an unhandled exception during data aggregation. |
+ +65 min | Service restored to normal operation. |
+
+Root Cause Analysis
+
+Helios dashboard service encountered an unhandled exception during data aggregation.
+
+Resolution
+
+The following actions were taken to resolve the incident:
+1. Affected services were restarted in the correct order.
+2. Configuration was updated to prevent recurrence.
+3. Monitoring thresholds were adjusted in PulseWatch.
+4. The engineering team was notified for follow-up investigation.
+
+Action Items
+  - [ ] Add monitoring alert for the identified failure mode.
+  - [ ] Update the relevant SOP with the lessons learned.
+  - [ ] Schedule a post-mortem meeting within 5 business days.
+  - [ ] Review and update the runbook for this scenario.
+
+Related Documents
+  - Managing User Access via Aegis
+  - Responding to Critical Alerts in PulseWatch
+  - Mercury Pipeline Stuck Processing
+  - TLS Handshake Failures on Public Endpoints

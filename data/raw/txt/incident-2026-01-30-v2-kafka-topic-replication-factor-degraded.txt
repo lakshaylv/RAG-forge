@@ -1,0 +1,45 @@
+Incident Report: Kafka Topic Replication Factor Degraded
+
+Severity: SEV2  
+Date: 2026-01-30  
+Reported by: SRE On-Call  
+Duration: 85 minutes  
+
+Summary
+
+On 2026-01-30, NexusCore Technologies experienced a production incident involving kafka topic replication factor degraded. The incident was detected by PulseWatch automated alerting and escalated to the SRE on-call rotation.
+
+Impact
+
+Complete production outage for 23 minutes during peak traffic hours.
+
+Timeline
+
+------------|-------|
+ +5 min | On-call engineer acknowledged the alert. |
+ +25 min | Root cause identified as kafka broker node failed due to disk space exhaustion on the persistent volume. |
+ +65 min | Service restored to normal operation. |
+
+Root Cause Analysis
+
+Kafka broker node failed due to disk space exhaustion on the persistent volume.
+
+Resolution
+
+The following actions were taken to resolve the incident:
+1. Affected services were restarted in the correct order.
+2. Configuration was updated to prevent recurrence.
+3. Monitoring thresholds were adjusted in PulseWatch.
+4. The engineering team was notified for follow-up investigation.
+
+Action Items
+  - [ ] Add monitoring alert for the identified failure mode.
+  - [ ] Update the relevant SOP with the lessons learned.
+  - [ ] Schedule a post-mortem meeting within 5 business days.
+  - [ ] Review and update the runbook for this scenario.
+
+Related Documents
+  - Monitoring Kafka Consumer Lag
+  - Conducting Vulnerability Scanning
+  - Forge Deployment Pipeline Hanging
+  - DuckDB Query Execution Failures

@@ -1,0 +1,45 @@
+Incident Report: Production Outage Database Connection Pool Exhaustion
+
+Severity: SEV1  
+Date: 2025-12-19  
+Reported by: SRE On-Call  
+Duration: 60 minutes  
+
+Summary
+
+On 2025-12-19, NexusCore Technologies experienced a production incident involving production outage database connection pool exhaustion. The incident was detected by PulseWatch automated alerting and escalated to the SRE on-call rotation.
+
+Impact
+
+Complete production outage for 23 minutes during peak traffic hours.
+
+Timeline
+
+------------|-------|
+ +5 min | On-call engineer acknowledged the alert. |
+ +25 min | Root cause identified as connection pool exhaustion caused by connection leak in the pulsewatch alert processor. |
+ +65 min | Service restored to normal operation. |
+
+Root Cause Analysis
+
+Connection pool exhaustion caused by connection leak in the PulseWatch alert processor.
+
+Resolution
+
+The following actions were taken to resolve the incident:
+1. Affected services were restarted in the correct order.
+2. Configuration was updated to prevent recurrence.
+3. Monitoring thresholds were adjusted in PulseWatch.
+4. The engineering team was notified for follow-up investigation.
+
+Action Items
+  - [ ] Add monitoring alert for the identified failure mode.
+  - [ ] Update the relevant SOP with the lessons learned.
+  - [ ] Schedule a post-mortem meeting within 5 business days.
+  - [ ] Review and update the runbook for this scenario.
+
+Related Documents
+  - Creating and Managing Dashboards in Helios
+  - Handling Database Migration Rollbacks
+  - PulseWatch Agent Not Reporting Metrics
+  - Helios Dashboard Not Loading Metrics

@@ -1,0 +1,17 @@
+# Core
+pyspark
+duckdb
+sentence-transformers
+qdrant-client
+fastapi
+uvicorn
+httpx
+
+# Document parsing
+pypdf
+python-docx
+markdown
+
+# Utilities
+python-dotenv
+pydantic

@@ -1,0 +1,39 @@
+# Python virtual environment
+rag_env/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment variables
+.env
+
+# Project temporary files
+tmp/
+
+# Generated data artifacts
+data/processed/
+data/curated/
+
+# Vector database storage
+storage/
+qdrant_storage/
+
+# DuckDB files
+*.duckdb
+*.duckdb.wal
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
