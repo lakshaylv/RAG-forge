@@ -2,7 +2,7 @@
 
 Production-style Retrieval Augmented Generation (RAG) platform for querying unstructured organizational knowledge. Built for a fictional company **NexusCore Technologies** (product: PulseWatch, tools: Mercury, Aegis, Forge, Helios).
 
-Ingests multi-format documents (PDF, DOCX, MD, TXT), builds a vector searchable knowledge base, and provides source-grounded answers via LLM.
+Ingests multi-format documents (PDF, DOCX, MD, TXT), builds a vector-searchable knowledge base, and provides source-grounded answers via LLM.
 
 ## Quick Start
 
@@ -49,14 +49,25 @@ FastAPI API (api/main.py)
   └── POST /api/ask   → JSON (curl / external consumers)
 ```
 
-## Qdrant Modes
+## Pipeline
 
-RAGForge supports two Qdrant backends, controlled by the `QDRANT_MODE` env var:
+| Step | Script | Input | Output |
+|------|--------|-------|--------|
+| Corpus generation | `src/generate_corpus.py` | — | `data/raw/{md,txt,docx}/` |
+| Ingestion | `src/ingest_documents.py` | `data/raw/` | `data/processed/documents.parquet` |
+| Chunking | `src/chunk_documents.py` | `documents.parquet` | `data/processed/chunks.parquet` |
+| Embeddings | `src/generate_embeddings.py` | `chunks.parquet` | `data/curated/embeddings.parquet` |
+| Qdrant index | `src/index_qdrant.py` | `embeddings.parquet` | Qdrant (in-memory / Docker / cloud) |
+| Retrieval | `src/retrieve_chunks.py` | Qdrant + embedding model | Top-k chunks |
+| Answering | `src/answer_question.py` | Chunks + OpenRouter | Grounded answer |
+
+Each step can be run independently. The API orchestrates the full pipeline automatically on startup.
+
+## Qdrant Modes
 
 ### In-Memory (default)
 
 ```bash
-# Just start the API — Qdrant builds from embeddings.parquet on startup
 rag_env/bin/uvicorn api.main:app
 ```
 
@@ -71,10 +82,7 @@ rag_env/bin/uvicorn api.main:app
 ### Docker
 
 ```bash
-# Terminal 1: Start Qdrant (one-time, persists until docker compose down)
 docker compose up -d
-
-# Terminal 2: Start the API
 QDRANT_MODE=docker rag_env/bin/uvicorn api.main:app
 ```
 
@@ -88,71 +96,31 @@ QDRANT_MODE=docker rag_env/bin/uvicorn api.main:app
 
 ### Cloud
 
-Refer to the [Qdrant Cloud free tier](https://qdrant.tech/) as an alternative. Set `QDRANT_MODE=cloud`, `QDRANT_CLOUD_URL`, and `QDRANT_CLOUD_API_KEY` in `.env`.
+Refer to [Qdrant Cloud free tier](https://qdrant.tech/). Set `QDRANT_MODE=cloud`, `QDRANT_CLOUD_URL`, and `QDRANT_CLOUD_API_KEY` in `.env`.
 
 ## Chat UI — Screenshots
 
-<!--
-  TODO: Replace with actual screenshots.
-  Place images in assets/ directory and reference as:
-  ![screenshot](assets/ragforge-chat-XX.png)
-
-  Suggested screenshots:
--->
-
-### 1. Cross-Document Synthesis
-
-**Question:** Trace the evolution of TLS certificate management at NexusCore — what incidents were caused by cert expiration, what SOPs exist to prevent them, and what runbooks cover deployment of renewals?
-
-> *Demonstrates: Retrieval across incidents, SOPs, and runbooks in a single answer.*
-
-![TLS Certificate Evolution](assets/ragforge-chat-tls-evolution.png)
-
-### 2. Multi-Incident Pattern Detection
-
-**Question:** Were there multiple incidents involving Kafka? What patterns emerge across the Kafka broker failure and the replication factor degradation incidents?
-
-> *Demonstrates: Cross-incident analysis and pattern detection.*
-
-![Kafka Incidents](assets/ragforge-chat-kafka-patterns.png)
-
-### 3. Procedural Knowledge — Pre-Deployment Checks
-
-**Question:** Before deploying a TLS certificate renewal, what pre-deployment checks from the operational checklist must be completed, and which runbook details the exact steps?
-
-> *Demonstrates: Checklist + runbook retrieval with actionable steps.*
-
-![TLS Pre-Deployment](assets/ragforge-chat-tls-predeploy.png)
-
-### 4. Post-Incident Process Retrieval
-
-**Question:** After a SEV1 incident, what post-mortem process must be followed, and which checklist ensures all steps are completed?
-
-> *Demonstrates: SOP + checklist cross-reference retrieval.*
-
-![SEV1 Post-Mortem](assets/ragforge-chat-sev1-postmortem.png)
-
-### 5. Cross-Category Onboarding Synthesis
-
-**Question:** A new SRE engineer joins the team. In what order should they consume the onboarding guides, architecture notes, SOPs, and troubleshooting guides to build effective knowledge?
-
-> *Demonstrates: Synthesis across onboarding docs, architecture, SOPs, and runbooks.*
-
-![SRE Onboarding Path](assets/ragforge-chat-onboarding.png)
+![PulseWatch & Mercury](assets/ragforge-chat-pulsewatch-mercury.png)
+**What is the relationship between PulseWatch alert processor memory leaks and the Mercury data pipeline backlog incidents? Do they share a common root cause pattern?**
+> Cross-document synthesis across incidents, architecture notes, and troubleshooting guides.
 
 ---
 
-### How to take the screenshots
+![SEV1 Post-Mortem](assets/ragforge-chat-sev1-postmortem.png)
+**After a SEV1 incident, what post-mortem process must be followed, and which checklist ensures all steps are completed?**
+> SOP + checklist cross-reference retrieval.
 
-1. Start the server (Docker mode recommended):
-   ```bash
-   docker compose up -d
-   QDRANT_MODE=docker rag_env/bin/uvicorn api.main:app
-   ```
-2. Open http://localhost:8000
-3. Ask each question from the list above
-4. Take a screenshot of the chat interface showing the answer + expand the sources section
-5. Save as `ragforge-chat-{name}.png` in the `assets/` directory
+---
+
+![SRE Onboarding Path](assets/ragforge-chat-onboarding.png)
+**A new SRE engineer joins the team. In what order should they consume the onboarding guides, architecture notes, SOPs, and troubleshooting guides to build effective knowledge?**
+> Synthesis across onboarding docs, architecture, SOPs, and runbooks.
+
+---
+
+![Multi-Turn Kafka](assets/ragforge-chat-multi-turn.png)
+**Turn 1:** What caused the Kafka broker failure incident? **Turn 2:** Were there other Kafka incidents? **Turn 3:** Do the Kafka incidents share common patterns?
+> Multi-turn conversation with progressive context refinement.
 
 ## API Reference
 
@@ -186,7 +154,6 @@ curl -X POST http://localhost:8000/api/ask \
 ```
 
 **Response format:**
-
 ```json
 {
   "question": "...",
@@ -202,20 +169,6 @@ curl -X POST http://localhost:8000/api/ask \
   "model": "deepseek/deepseek-v4-flash"
 }
 ```
-
-## Data Pipeline
-
-Detailed pipeline scripts under `src/`:
-
-| Step | Script | Input | Output |
-|------|--------|-------|--------|
-| Corpus generation | `src/generate_corpus.py` | — | `data/raw/{md,txt,docx}/` |
-| Ingestion | `src/ingest_documents.py` | `data/raw/` | `data/processed/documents.parquet` |
-| Chunking | `src/chunk_documents.py` | `documents.parquet` | `data/processed/chunks.parquet` |
-| Embeddings | `src/generate_embeddings.py` | `chunks.parquet` | `data/curated/embeddings.parquet` |
-| Qdrant index | `src/index_qdrant.py` | `embeddings.parquet` | Qdrant (memory/docker) |
-| Retrieval | `src/retrieve_chunks.py` | Qdrant + model | Top-k chunks |
-| Answering | `src/answer_question.py` | Chunks + OpenRouter | Grounded answer |
 
 ## Knowledge Corpus
 
@@ -240,23 +193,64 @@ Documents include multi-version files (v1, v2, v2-final) and cross-references be
 
 `tmp/eval_questions.csv` contains 22 evaluation questions across 6 categories:
 
-- **Cross-Document Synthesis** (Q01–Q05)
-- **Version Tracking & Evolution** (Q06–Q09)
-- **Incident Deep-Dive** (Q10–Q13)
-- **Procedural Knowledge** (Q14–Q17)
-- **Architecture Understanding** (Q18–Q20)
-- **Cross-Format Retrieval** (Q21–Q22)
+| Category | Questions | Description |
+|----------|-----------|-------------|
+| Cross-Document Synthesis | Q01–Q05 | Trace topics across incidents, SOPs, runbooks |
+| Version Tracking & Evolution | Q06–Q09 | Track how processes changed across doc versions |
+| Incident Deep-Dive | Q10–Q13 | Investigate root causes, timelines, patterns |
+| Procedural Knowledge | Q14–Q17 | Extract checklists, pre-deployment steps |
+| Architecture Understanding | Q18–Q20 | Explain system design decisions |
+| Cross-Format Retrieval | Q21–Q22 | Answers across different file formats |
+
+## Project Structure
+
+```
+.
+├── api/
+│   ├── main.py                  FastAPI application
+│   └── templates/
+│       └── index.html           Jinja2 chat UI
+├── assets/
+│   ├── ragforge-chat-pulsewatch-mercury.png
+│   ├── ragforge-chat-sev1-postmortem.png
+│   ├── ragforge-chat-onboarding.png
+│   └── ragforge-chat-multi-turn.png
+├── data/
+│   ├── raw/{md,txt,docx,pdf}/   Source documents
+│   ├── processed/                Parquet artifacts (documents, chunks)
+│   └── curated/                  Embeddings parquet
+├── src/
+│   ├── generate_corpus.py        Synthetic document generator
+│   ├── ingest_documents.py       PySpark ingestion pipeline
+│   ├── chunk_documents.py        Paragraph-based chunking
+│   ├── generate_embeddings.py    Embedding generation
+│   ├── index_qdrant.py           Qdrant index builder
+│   ├── retrieve_chunks.py        Semantic search
+│   ├── answer_question.py        LLM answer generation
+│   ├── qdrant_factory.py         Qdrant client factory
+│   └── document_parsers.py       Multi-format document parser
+├── tmp/
+│   ├── eval_questions.csv        22 evaluation questions
+│   ├── explore_chunks.py         Chunk inspection utility
+│   └── explore_documents.py      Document inspection utility
+├── docker-compose.yml
+├── requirements.txt
+└── .env.example
+```
 
 ## Tech Stack
 
-- **Python** — application code
-- **PySpark** — ETL pipeline
-- **Sentence Transformers** — `all-MiniLM-L6-v2` (384-dim embeddings)
-- **Qdrant** — vector database (in-memory or Docker)
-- **OpenRouter** — LLM access (`deepseek/deepseek-v4-flash`)
-- **FastAPI + Jinja2 + HTMX** — API and frontend
-- **OpenAI SDK** — OpenRouter-compatible LLM client
-- **Docker** — optional Qdrant container
+| Component | Technology |
+|-----------|------------|
+| Language | Python 3.12+ |
+| ETL | PySpark |
+| Embeddings | Sentence Transformers (`all-MiniLM-L6-v2`, 384-dim) |
+| Vector DB | Qdrant (in-memory / Docker / cloud) |
+| LLM | OpenRouter (`deepseek/deepseek-v4-flash`) |
+| API | FastAPI |
+| Frontend | Jinja2 + HTMX |
+| LLM Client | OpenAI SDK (OpenRouter-compatible) |
+| Containerization | Docker (Qdrant) |
 
 ## Troubleshooting
 
@@ -269,9 +263,6 @@ Documents include multi-version files (v1, v2, v2-final) and cross-references be
 ### Rebuilding from scratch
 
 ```bash
-# Regenerate the Qdrant index
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 rag_env/bin/python src/index_qdrant.py
-
-# Regenerate embeddings
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 rag_env/bin/python src/generate_embeddings.py
 ```
